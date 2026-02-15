@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Сөз Сайыс — Ultimate Translation Battle</title>
+    <link rel="stylesheet" href="styles.css?v=16">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;900&family=Noto+Sans:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <!-- PeerJS: Try local first, fallback to CDN -->
+    <script src="peerjs.min.js"></script>
+    <script>
+        if (!window.Peer) {
+            document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');
+        }
+    </script>
+    <style>
+        /* Dark Theme Redesign */
+        :root {
+            /* Premium Dark Theme Palette */
+            --cream-bg: #18181b;
+            /* zinc-900 */
+            --paper-white: #ffffff;
+            --ink-dark: #ffffff;
+            --ink-medium: #e4e4e7;
+            /* zinc-200 */
+            --ink-light: #a1a1aa;
+            /* zinc-400 */
+
+            /* Vibrant Accents */
+            --accent-purple: #c084fc;
+            --accent-pink: #e879f9;
+            --accent-yellow: #facc15;
+            --accent-teal: #2dd4bf;
+            --accent-blue: #38bdf8;
+            --accent-warm: #fb923c;
+            --accent-green: #4ade80;
+            --accent-red: #f87171;
+
+            --border-sketch: rgba(255, 255, 255, 0.1);
+            --main-font: 'Outfit', 'Noto Sans', sans-serif;
+            --secondary-font: 'Noto Sans', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: var(--main-font);
+            background: transparent;
+            color: #ffffff;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+
+        /* Screens */
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            padding: 25px;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Card with glassmorphism for dark theme */
+        .card {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 48px 40px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 100%;
+            max-width: 480px;
+            text-align: center;
+            box-shadow:
+                0 20px 50px rgba(0, 0, 0, 0.3),
+                0 0 60px rgba(192, 132, 252, 0.1);
+            position: relative;
+            margin: 0 auto;
+            color: #ffffff;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-pink), var(--accent-blue));
+            z-index: 2;
+            border-radius: 0;
+            opacity: 1;
+        }
+
+        /* Decorative corner marks */
+        .card::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border: 1px solid rgba(90, 158, 142, 0.3);
+            opacity: 0.6;
+            bottom: 12px;
+            right: 12px;
+            border-left: none;
+            border-top: none;
+        }
+
+        h1 {
+            font-weight: 800;
+            font-size: 2.4rem;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            position: relative;
+            display: inline-block;
+        }
+
+        h1::after {
+            display: none;
+            /* Remove underline for cleaner look */
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            color: var(--ink-medium);
+            margin-bottom: 28px;
+            font-weight: 500;
+            font-family: var(--secondary-font);
+        }
+
+        /* Input groups */
+        .input-group {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-weight: 700;
+            display: block;
+            color: var(--ink-light);
+            font-size: 0.75rem;
+            margin-bottom: 6px;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            font-family: var(--secondary-font);
+        }
+
+        input {
+            padding: 14px 16px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ffffff !important;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            outline: none;
+            transition: all 0.2s;
+            font-family: var(--main-font);
+            font-weight: 500;
+            box-shadow: none;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+            opacity: 1;
+        }
+
+        input:focus {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 4px rgba(192, 132, 252, 0.15);
+            transform: translateY(-1px);
+        }
+
+        /* Buttons with sketch style */
+        /* Buttons */
+        .btn {
+            padding: 16px;
+            width: 100%;
+            border: none;
+            font-size: 1.05rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: 12px;
+            font-family: var(--main-font);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            box-shadow: 0 4px 15px rgba(155, 107, 158, 0.25);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 25px rgba(155, 107, 158, 0.35);
+            filter: brightness(1.05);
+        }
+
+        .btn-secondary {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent-yellow), var(--accent-warm));
+            color: #000000;
+            box-shadow: 0 4px 15px rgba(232, 181, 93, 0.25);
+        }
+
+        .btn-accent:hover {
+            box-shadow: 0 8px 25px rgba(232, 181, 93, 0.35);
+            filter: brightness(1.05);
+        }
+
+        .row {
+            gap: 12px;
+            display: flex;
+        }
+
+        /* Room code - typewriter style */
+        .room-code {
+            font-size: 2.5rem;
+            letter-spacing: 8px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-teal), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-family: 'Courier New', monospace;
+            margin: 20px 0;
+            padding: 18px;
+            border: 2px dashed rgba(0, 0, 0, 0.1);
+            background-color: rgba(0, 0, 0, 0.02);
+            border-radius: 12px;
+            position: relative;
+        }
+
+        .status {
+            margin-top: 12px;
+            font-size: 0.9rem;
+            min-height: 20px;
+            font-weight: 600;
+            font-family: var(--secondary-font);
+        }
+
+        .status.error {
+            color: var(--accent-red);
+        }
+
+        .status.success {
+            color: var(--accent-green);
+        }
+
+        /* Debug log */
+        #debug-log {
+            position: fixed;
+            left: 0;
+            bottom: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            max-height: 150px;
+            padding: 10px;
+            font-size: 11px;
+            font-family: 'Courier New', monospace;
+            overflow-y: auto;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            color: #333;
+            border-top: 1px solid #ddd;
+        }
+
+        body.debug-mode #debug-log {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Game screen */
+        #screen-game {
+            padding-top: 20px;
+            /* Reduced padding since header is gone */
+            justify-content: center;
+            /* Center everything vertically */
+            flex-direction: column;
+            gap: 30px;
+            /* Space between question and scores */
+        }
+
+        .hud {
+            padding: 0;
+            position: relative;
+            /* Not fixed anymore */
+            top: auto;
+            left: auto;
+            width: 100%;
+            max-width: 580px;
+            /* Match container width */
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: transparent;
+            /* Remove background */
+            backdrop-filter: none;
+            z-index: 10;
+            border-bottom: none;
+            margin: 0 auto;
+        }
+
+        .score-card {
+            padding: 10px 20px;
+            text-align: center;
+            border-radius: 12px;
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+            position: relative;
+            color: #000000;
+        }
+
+        .score-card::before {
+            display: none;
+        }
+
+        .score-val {
+            font-weight: 900;
+            font-size: 2rem;
+            line-height: 1;
+        }
+
+        .score-label {
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            color: #555555;
+            font-weight: 700;
+            font-family: var(--secondary-font);
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        .timer {
+            border: 2px solid transparent;
+            background: linear-gradient(#ffffff, #ffffff) padding-box,
+                linear-gradient(135deg, var(--accent-yellow), var(--accent-pink), var(--accent-teal)) border-box;
+            padding: 10px 28px;
+            font-size: 2rem;
+            font-weight: 900;
+            border-radius: 50px;
+            font-variant-numeric: tabular-nums;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            color: #000000;
+        }
+
+        /* Question area */
+        .q-container {
+            padding: 38px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            max-width: 580px;
+            width: 100%;
+            text-align: center;
+            box-shadow:
+                0 20px 50px rgba(0, 0, 0, 0.3),
+                0 0 60px rgba(192, 132, 252, 0.1);
+            position: relative;
+            margin: 0 auto;
+            color: #ffffff;
+        }
+
+        .q-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-yellow), var(--accent-pink), var(--accent-purple));
+            z-index: 2;
+            border-radius: 0;
+            opacity: 1;
+        }
+
+        .q-container::after {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border: 1.5px solid rgba(232, 181, 93, 0.4);
+            opacity: 0.5;
+            bottom: 10px;
+            right: 10px;
+            border-left: none;
+            border-top: none;
+        }
+
+        .q-context {
+            margin-bottom: 18px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.5);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            font-family: var(--secondary-font);
+        }
+
+        .q-text {
+            margin-bottom: 28px;
+            font-size: 2.8rem;
+            line-height: 1.2;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            position: relative;
+            padding-bottom: 12px;
+        }
+
+        .q-text::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-yellow), var(--accent-pink));
+            border-radius: 2px;
+            opacity: 0.6;
+        }
+
+        .ans-wrapper {
+            position: relative;
+        }
+
+        .ans-input {
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 1.4rem;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+            color: #ffffff;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+        }
+
+        .ans-input::placeholder {
+            color: rgba(0, 0, 0, 0.4);
+        }
+
+        .ans-input:focus {
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 4px rgba(155, 107, 158, 0.1);
+            background: #fff;
+            outline: none;
+        }
+
+        /* Toasts - hand-drawn style */
+        .toast {
+            font-weight: 900;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            font-size: 4rem;
+            transform: translate(-50%, -50%) scale(0.5) rotate(-8deg);
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            z-index: 50;
+            text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        .toast.show {
+            transform: translate(-50%, -50%) scale(1) rotate(5deg);
+            opacity: 1;
+        }
+
+        /* Results */
+        .res-table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 24px 0;
+        }
+
+        .res-table td {
+            text-align: left;
+            padding: 14px 12px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+            font-family: var(--secondary-font);
+            font-size: 1rem;
+            color: #222222;
+            /* zinc-600 */
+        }
+
+        .res-table td:last-child {
+            font-weight: 700;
+            text-align: right;
+            font-size: 1.3rem;
+        }
+
+        .res-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .win-msg {
+            font-size: 2.4rem;
+            margin-bottom: 12px;
+            font-weight: 900;
+            color: var(--accent-green);
+            position: relative;
+            display: inline-block;
+        }
+
+        .win-msg::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--accent-green);
+            border-radius: 2px;
+            opacity: 0.25;
+        }
+
+        /* Paper texture overlay - removed for flow field */
+
+        @media (max-width: 600px) {
+            .q-text {
+                font-size: 2rem;
+            }
+
+            .timer {
+                padding: 8px 20px;
+                font-size: 1.6rem;
+            }
+
+            .card {
+                padding: 32px 28px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .score-val {
+                font-size: 1.6rem;
+            }
+        }
+
+        /* Accessibility Toggle Btn - Top Right */
+        .a11y-link {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 200;
+            padding: 10px 18px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid #000;
+            border-radius: 8px;
+            color: #000;
+            text-decoration: none;
+            font-weight: 700;
+            font-family: sans-serif;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+
+        .a11y-link:hover {
+            transform: scale(1.05);
+            background: #fff;
+        }
+
+        /* Language Switcher */
+        .lang-switch {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 200;
+            display: flex;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(14px);
+            padding: 6px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .lang-btn {
+            border: none;
+            background: transparent;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: #555;
+            transition: all 0.2s;
+        }
+
+        .lang-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #000;
+        }
+
+        .lang-btn.active {
+            background: #ffffff;
+            color: #000000;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* ── Exit / Back button ── */
+        .exit-btn {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #ffffff;
+            text-decoration: none;
+            font-family: var(--main-font);
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+        }
+
+        .exit-btn:hover {
+            background: #fff;
+            border-color: rgba(155, 107, 158, 0.5);
+            color: #18181b;
+            transform: translateX(-2px);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .exit-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            transition: transform 0.2s;
+        }
+
+        .exit-btn:hover svg {
+            transform: translateX(-3px);
+        }
+
+        /* ── Dotted background overlay (spotlight hero style) ── */
+        .dotted-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+            background-size: 16px 16px;
+            mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%);
+            pointer-events: none;
+        }
+
+        /* ── Spotlight glow ── */
+        .spotlight-glow {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            height: 300px;
+            background: rgba(155, 107, 158, 0.15);
+            filter: blur(120px);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Camera Styles */
+        .btn-cam {
+            position: fixed;
+            top: 70px;
+            right: 16px;
+            z-index: 200;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .btn-cam:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.05);
+        }
+
+        .btn-cam.active {
+            background: var(--accent-red);
+            color: #fff;
+            border-color: transparent;
+        }
+
+        #cam-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50%;
+            height: 50%;
+            background: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            z-index: 100;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        #cam-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            /* Mirror effect */
+        }
+    </style>
+
+</head>
+
+<body data-ff-color="#9b6b9e" data-ff-trail="0.08" data-ff-count="500" data-ff-speed="0.8" data-ff-bg="#faf8f3">
+    <!-- React Background Root -->
+    <div id="react-bg-root" style="position: fixed; inset: 0; z-index: -1;"></div>
+    <script type="module" src="/src/entry-i.tsx"></script>
+    <!-- Language Switcher -->
+    <div class="lang-switch"><button class="lang-btn" onclick="switchLanguage('en')" data-lang="en">EN</button><button
+            class="lang-btn" onclick="switchLanguage('kk')" data-lang="kk">KZ</button><button class="lang-btn"
+            onclick="switchLanguage('ru')" data-lang="ru">RU</button></div>
+    <!-- Exit button --><a href="index.html" class="exit-btn"><svg xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" />
+            <path d="m12 19-7-7 7-7" />
+        </svg><span data-i18n="game.dashboard">Dashboard</span></a><a href="i_accessible.html" class="a11y-link"
+        title="High Contrast & Accessibility Mode">Accessible Version </a>
+    <!-- Camera Button --><button class="btn-cam" onclick="toggleCamera()" title="Toggle Camera"><svg
+            xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+            <circle cx="12" cy="13" r="3" />
+        </svg></button>
+    <!-- Camera Container -->
+    <div id="cam-container"><video id="cam-video" autoplay playsinline muted></video></div>
+    <script>let localStream = null;
+
+        async function toggleCamera() {
+            const videoEl = document.getElementById('cam-video');
+            const container = document.getElementById('cam-container');
+            const btn = document.querySelector('.btn-cam');
+
+            if (localStream) {
+                // Stop camera
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+                container.style.display = 'none';
+                btn.classList.remove('active');
+            }
+
+            else {
+
+                // Start camera
+                try {
+                    localStream = await navigator.mediaDevices.getUserMedia({
+                        video: true
+                    });
+                    videoEl.srcObject = localStream;
+                    container.style.display = 'block';
+                    btn.classList.add('active');
+                }
+                catch (err) {
+                    console.error("Camera error:", err);
+                    alert("Unable to access camera. Please check permissions.");
+                }
+            }
+        }
+
+    </script>
+    <!-- BACKGROUND orbs removed — flow field replaces them -->
+    <!-- LOBBY SCREEN -->
+    <div id="screen-lobby" class="screen active">
+        <div class="card"><img src="logo.svg" alt="Logo" class="game-logo"
+                style="width: 48px; height: 48px; margin: 0 auto 16px; display: block;">
+            <h1>TilTalk</h1>
+            <h2 data-i18n="game.subtitle">Translation Battle</h2>
+            <div class="input-group"><label data-i18n="game.name_label">Your
+                    Name</label><input type="text" id="inp-name" placeholder="Enter your name" maxlength="10"
+                    data-i18n-placeholder="game.name_placeholder"></div><button class="btn btn-primary"
+                onclick="Game.createRoom()" data-i18n="game.create">Create Room </button><button
+                class="btn btn-secondary" onclick="UI.showJoin()" data-i18n="game.join">Join
+                Room </button>
+            <!-- Enhance Solo / Review Modes -->
+            <div class="row" style="margin-top:20px; border-top:1px solid var(--border-sketch); padding-top:20px;">
+                <button class="btn btn-accent" onclick="Game.startSinglePlayer()" data-i18n="game.single">Single Player
+                    (Solo) </button>
+                <div style="height:10px"></div><button class="btn btn-secondary" onclick="Game.startReviewMode()"
+                    style="font-size:0.9rem">⚡
+                    Speed Review (Time Attack) </button>
+            </div>
+            <!-- Accessibility Toggle removed (moved to top right link) -->
+            <div id="status-lobby" class="status"></div>
+        </div>
+    </div>
+    <!-- JOIN SCREEN -->
+    <div id="screen-join" class="screen">
+        <div class="card">
+            <h1 data-i18n="game.join">Join Room</h1>
+            <div class="input-group"><label data-i18n="game.room_code_label">Room
+                    Code</label><input type="text" id="inp-code" placeholder="ABCDE"
+                    style="text-transform:uppercase; text-align:center; font-size:1.5rem; letter-spacing:4px;"
+                    data-i18n-placeholder="game.room_code_placeholder"></div>
+            <div class="row"><button class="btn btn-secondary" onclick="UI.showLobby()"
+                    data-i18n="game.back">Back</button><button class="btn btn-primary" onclick="Game.joinRoom()"
+                    data-i18n="game.join_btn">Join
+                    Game</button></div>
+            <div id="status-join" class="status"></div>
+        </div>
+    </div>
+    <!-- HOST WAITING SCREEN -->
+    <div id="screen-host" class="screen">
+        <div class="card">
+            <h1 data-i18n="game.ready">Room Ready !</h1>
+            <h2 data-i18n="game.share_code">Share this code:</h2>
+            <div id="host-code" class="room-code">...</div>
+            <p style="color:var(--ink-medium); font-size:0.9rem;" data-i18n="game.waiting">Waiting for opponent...</p>
+            <button class="btn btn-secondary" onclick="location.reload()" style="margin-top:20px;"
+                data-i18n="game.cancel">Cancel</button>
+        </div>
+    </div>
+    <!-- GAME SCREEN -->
+    <div id="screen-game" class="screen">
+        <div class="q-container">
+            <div class="q-context" id="q-ctx" data-i18n="game.ctx_en">Kazakh
+                → English</div>
+            <div class="q-text" id="q-text">Loading...</div>
+            <div class="ans-wrapper"><input type="text" class="ans-input" id="inp-ans" placeholder="Type translation..."
+                    autocomplete="off" data-i18n-placeholder="game.input_placeholder">
+                <div id="mic-btn" class="mic-container" onclick="Game.initVoice()">
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div><span
+                        style="margin-left:10px; font-weight:bold; color:var(--solar-accent)">SPACE
+                        TO SPEAK</span>
+                </div>
+            </div>
+            <div id="zen-badge" class="zen-badge">ZEN MODE ACTIVE</div>
+        </div>
+        <!-- HUD moved below question -->
+        <div class="hud">
+            <div class="score-card" style="text-align:left">
+                <div class="score-val" id="score-me"
+                    style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+                    0</div>
+                <div class="score-label" data-i18n="game.you">You</div>
+            </div>
+            <div class="timer" id="timer">90</div>
+            <div class="score-card" style="text-align:right">
+                <div class="score-val" id="score-opp"
+                    style="background: linear-gradient(135deg, var(--accent-yellow), var(--accent-warm)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+                    0</div>
+                <div class="score-label" id="label-opp" data-i18n="game.enemy">Enemy</div>
+            </div>
+        </div>
+    </div>
+    <!-- RESULTS SCREEN -->
+    <div id="screen-results" class="screen">
+        <div class="card">
+            <div id="res-msg" class="win-msg" data-i18n="game.over">Game
+                Over</div>
+            <table class="res-table">
+                <tr>
+                    <td data-i18n="game.score">Your Score</td>
+                    <td id="res-me">0</td>
+                </tr>
+                <tr>
+                    <td>Opponent Score</td>
+                    <td id="res-opp">0</td>
+                </tr>
+            </table><button class="btn btn-primary" onclick="location.reload()">Play Again</button>
+        </div>
+    </div>
+    <!-- FEEDBACK TOASTS -->
+    <div id="toast-correct" class="toast" style="color:var(--accent-green)">+1</div>
+    <div id="toast-wrong" class="toast" style="color:var(--accent-red)">
+        ✗</div>
+    <script src="translations.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
